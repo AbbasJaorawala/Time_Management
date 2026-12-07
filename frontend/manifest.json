@@ -1,0 +1,18 @@
+{
+  "name": "Daylight",
+  "short_name": "Daylight",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fdfaf3",
+  "theme_color": "#fb923c",
+  "description": "Plan your day at your pace — tasks, travel time, and focus blocks.",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

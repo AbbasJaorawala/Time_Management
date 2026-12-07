@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daylight — Plan your day</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#fffaf4">
+</head>
+<body>
+  <header class="site-header">
+    <a class="site-brand" href="#day" aria-label="Daylight home"><span class="brand-mark">☼</span> daylight</a>
+    <nav class="site-nav">
+      <a class="nav-link active" href="#day" data-screen="day">Your day</a>
+      <a class="nav-link" href="#add" data-screen="add">Add a task</a>
+      <a class="nav-link" href="#plan" data-screen="plan">Your suggested plan</a>
+    </nav>
+    <div class="header-right"><span class="today-label">YOUR LOCAL TIME</span><div class="site-clock" id="siteClock">7:00</div></div>
+  </header>
+
+  <main class="site-main">
+    <!-- SCREEN 1 — Your day -->
+    <section class="screen active" id="day">
+      <div class="day-layout">
+        <div class="day-primary">
+      <div class="welcome-row">
+        <div>
+          <div class="date-chip" id="dateChip">TODAY</div>
+          <h1 class="hero">Make space for you, too.</h1>
+          <p class="welcome-copy">A little structure. A lot more breathing room.</p>
+        </div>
+        <div class="day-progress"><span class="progress-sun">☀</span><span><strong id="scheduleCount">3 things</strong><small>on your schedule</small></span></div>
+      </div>
+
+      <div class="calendar-wrap">
+        <div class="calendar-heading"><strong>Your week</strong><span>Make today feel manageable.</span></div>
+        <div class="calendar" id="weekCalendar" aria-label="Choose a day"></div>
+      </div>
+
+        </div>
+        <div class="day-sidebar">
+      <div class="energy">
+        <div><span class="energy-label">How's your energy?</span><span class="energy-sub">We'll match the pace to you.</span></div>
+        <label class="sr-only" for="energyLevel">Choose your energy level</label>
+        <select class="energy-select" id="energyLevel">
+          <option value="balanced">☀ Balanced</option>
+          <option value="focused">⚡ Feeling focused</option>
+          <option value="gentle">☁ Taking it gently</option>
+        </select>
+      </div>
+
+      <div class="section-row">
+        <span class="section-kind">A gentle nudge</span>
+        <span class="cal-link">SUGGESTED FOR YOU</span>
+      </div>
+
+      <div id="suggestedCard">
+        <button class="task-card suggested" id="suggestedTask" type="button" aria-label="Plan a study session">
+          <span class="task-icon">✳</span>
+          <div class="task-info">
+            <span class="suggestion-tag">A LITTLE TIME FOR YOU</span>
+            <div class="task-title">Study for my exam</div>
+            <div class="task-time">7:15 – 8:15 · before your day begins</div>
+          </div>
+          <span class="suggestion-arrow">↗</span>
+        </button>
+      </div>
+
+      <div class="section-row">
+        <span class="section-kind">Balance your day</span>
+        <span class="cal-link">FOCUS · MOVEMENT · FUN</span>
+      </div>
+      <p class="balance-hint">Ideas fitted around the time you already have booked.</p>
+      <div class="daily-ideas" id="dailyIdeas" aria-label="Balanced task suggestions"></div>
+
+      <div class="section-row">
+        <span class="section-kind">Already in your day</span>
+        <span class="cal-link" id="scheduleDateLabel">YOUR COMMITMENTS</span>
+      </div>
+
+      <div id="fixedTasks"></div>
+
+      <button class="btn-plan" id="btnPlanDay"><span class="plus">+</span> Plan something for you <span class="button-arrow">→</span></button>
+        </div>
+      </div>
+
+      <section class="desktop-agenda" aria-label="Today's timeline">
+        <div class="agenda-heading">
+          <div>
+            <div class="eyebrow">A LITTLE STRUCTURE</div>
+            <h2>Your day at a glance</h2>
+          </div>
+          <span class="agenda-date" id="timelineDate">TODAY</span>
+        </div>
+        <div class="timeline-scale" aria-hidden="true">
+          <span>6 AM</span><span>9 AM</span><span>12 PM</span><span>3 PM</span><span>6 PM</span><span>9 PM</span>
+        </div>
+        <div class="timeline-track" id="dayTimeline" aria-live="polite"></div>
+        <div class="timeline-legend"><span class="legend-dot"></span> Your commitments <span class="legend-open">The rest is yours</span></div>
+      </section>
+    </section>
+
+    <!-- SCREEN 2 — Add a task -->
+    <section class="screen" id="add">
+      <header class="screen-header">
+        <button class="icon-btn back" id="btnBackAdd" aria-label="Back to your day">←</button>
+        <div class="screen-title">A little time for what matters</div>
+      </header>
+
+      <div class="form-wrap">
+        <div class="eyebrow">MAKE A LITTLE SPACE</div>
+        <h2 class="form-h2">What's on your mind?</h2>
+        <p class="form-intro">Tell us what you'd like to make time for. We'll find a spot that feels right.</p>
+        <label class="sr-only" for="taskTitle">What would you like to do?</label>
+        <input type="text" id="taskTitle" placeholder="I want to…" value="Study for my exam" maxlength="120">
+
+        <div class="form-label">What kind of task is it?</div>
+        <div class="chips">
+          <button class="chip type-chip active" data-type="study" type="button" aria-pressed="true"><span>▤</span> Study</button>
+          <button class="chip type-chip" data-type="gym" type="button" aria-pressed="false"><span>✳</span> Move</button>
+          <button class="chip type-chip" data-type="sports" type="button" aria-pressed="false"><span>⚽</span> Sports</button>
+          <button class="chip type-chip" data-type="entertainment" type="button" aria-pressed="false"><span>♫</span> Entertainment</button>
+          <button class="chip type-chip" data-type="work" type="button" aria-pressed="false"><span>▣</span> Work</button>
+          <button class="chip type-chip" data-type="life" type="button" aria-pressed="false"><span>⌂</span> Life admin</button>
+        </div>
+
+        <div class="idea-heading">
+          <span class="form-label">Need an idea?</span>
+          <span class="idea-hint">Choose one to fill in your task</span>
+        </div>
+        <div class="idea-suggestions" id="ideaSuggestions" aria-label="Suggested task ideas"></div>
+
+        <div class="form-label">Time to set aside</div>
+        <div class="row2">
+          <label class="sr-only" for="taskDuration">How long do you need?</label>
+          <select id="taskDuration"><option value="60" selected>60 min total</option><option value="30">30 min</option><option value="90">90 min</option><option value="120">2 hours</option></select>
+          <label class="sr-only" for="taskDate">Choose a date</label>
+          <input type="date" id="taskDate" aria-label="Choose a date">
+        </div>
+
+        <section class="suggestion-time-choice" id="suggestionTimeChoice" hidden aria-labelledby="suggestionTimeTitle">
+          <div class="suggestion-time-copy">
+            <div class="eyebrow">BEST FIT WITH YOUR SCHEDULE</div>
+            <h3 id="suggestionTimeTitle">Would you like to use this time?</h3>
+            <p id="suggestionTimeLabel"></p>
+          </div>
+          <div class="time-choice-options">
+            <label><input type="radio" name="suggestionTimeChoice" value="suggested"> Use the suggested time</label>
+            <label><input type="radio" name="suggestionTimeChoice" value="custom"> Choose another time</label>
+          </div>
+          <div class="custom-time-fields" id="customTimeFields" hidden>
+            <label for="customStartTime">Start time<input id="customStartTime" type="time"></label>
+            <label for="customEndTime">End time<input id="customEndTime" type="time"></label>
+            <p>Leave both blank to choose a time window instead.</p>
+          </div>
+        </section>
+
+        <div id="availabilityControls">
+          <div class="form-label">When would it feel right?</div>
+          <div class="chips feel-chips">
+            <button class="chip feel-chip active" data-feel="before" type="button" aria-pressed="true">Before work</button>
+            <button class="chip feel-chip" data-feel="after" type="button" aria-pressed="false">Later today</button>
+            <button class="chip feel-chip" data-feel="flexible" type="button" aria-pressed="false">I'm flexible</button>
+          </div>
+
+          <div class="form-label">Available between</div>
+          <label class="sr-only" for="taskWindow">Choose an available time window</label>
+          <select id="taskWindow">
+            <option value="morning" selected>Early morning · 6:30 – 8:30</option>
+            <option value="daytime">Late morning · 8:30 – 12:00</option>
+            <option value="afternoon">Afternoon · 12:00 – 17:00</option>
+            <option value="evening">Evening · 17:00 – 21:00</option>
+          </select>
+        </div>
+
+        <div class="focus-note" id="focusNote">
+          <div class="focus-toggle">
+            <input type="checkbox" id="focusToggle" checked>
+            <label for="focusToggle"><span class="focus-spark">✳</span> My best focus is in the morning</label>
+            <span class="toggle-track" aria-hidden="true"></span>
+          </div>
+          <p class="note">We'll find a time that works around the rest of your day.</p>
+        </div>
+
+        <button class="btn-find" id="btnFind">Find my best time <span>→</span></button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3 — Your suggested plan -->
+    <section class="screen" id="plan">
+      <header class="screen-header">
+        <button class="icon-btn back" id="btnBackPlan" aria-label="Back to your day">←</button>
+        <div class="screen-title">Your suggested plan</div>
+      </header>
+
+      <div class="plan-wrap">
+        <h2 class="plan-h2">Focus, without the pile-up.</h2>
+        <p class="plan-sub">A plan with room to pause.</p>
+
+        <div id="planCard"></div>
+
+        <div id="planWhy"></div>
+
+        <section class="recommendations" id="planRecommendations" aria-label="More activity ideas">
+          <div class="recommendation-heading">
+            <div><h3>A few more ideas for you</h3><p>Small ways to make the rest of the day yours.</p></div>
+          </div>
+          <div class="recommendation-list" id="planRecommendationList"></div>
+        </section>
+
+        <div class="section-row"><span class="section-kind">The rest of your day stays put</span></div>
+
+        <div id="restOfDay"></div>
+
+        <div class="note-card">Feeling low? Try a 25-min session instead. <span>→</span></div>
+
+        <button class="btn-add" id="btnAddCalendar" disabled>Add to my calendar <span>→</span></button>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="task-editor" id="taskEditor" aria-labelledby="taskEditorTitle">
+    <form id="taskEditorForm">
+      <div class="task-editor-heading">
+        <div>
+          <div class="eyebrow">UPDATE YOUR SCHEDULE</div>
+          <h2 id="taskEditorTitle">Edit task</h2>
+        </div>
+        <button class="icon-btn" type="button" id="btnCloseTaskEditor" aria-label="Close">×</button>
+      </div>
+      <label for="editTaskTitle">Task name</label>
+      <input id="editTaskTitle" type="text" maxlength="120" required>
+      <div class="task-editor-times">
+        <label for="editTaskStart">Starts at<input id="editTaskStart" type="time" required></label>
+        <label for="editTaskEnd">Ends at<input id="editTaskEnd" type="time" required></label>
+      </div>
+      <p class="task-editor-note">The duration will update to match the selected times.</p>
+      <div class="task-editor-actions">
+        <button class="task-editor-cancel" type="button" id="btnCancelTaskEditor">Cancel</button>
+        <button class="task-editor-save" type="submit">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
