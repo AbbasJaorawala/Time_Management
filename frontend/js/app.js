@@ -18,10 +18,12 @@ const els = {
   dateChip: document.getElementById("dateChip"),
   siteClock: document.getElementById("siteClock"),
   scheduleCount: document.getElementById("scheduleCount"),
-  weekCalendar: document.getElementById("weekCalendar"),
+  dayJourney: document.getElementById("dayJourney"),
+  previousDay: document.getElementById("previousDay"),
+  nextDay: document.getElementById("nextDay"),
+  journeyTitle: document.getElementById("journeyTitle"),
+  scheduleNotice: document.getElementById("scheduleNotice"),
   scheduleDateLabel: document.getElementById("scheduleDateLabel"),
-  timelineDate: document.getElementById("timelineDate"),
-  dayTimeline: document.getElementById("dayTimeline"),
   fixedTasks: document.getElementById("fixedTasks"),
   planCard: document.getElementById("planCard"),
   planWhy: document.getElementById("planWhy"),
@@ -41,6 +43,11 @@ const els = {
   customEndTime: document.getElementById("customEndTime"),
   availabilityControls: document.getElementById("availabilityControls"),
   focusNote: document.getElementById("focusNote"),
+  fixedCommitment: document.getElementById("fixedCommitment"),
+  fixedEventTimes: document.getElementById("fixedEventTimes"),
+  fixedStartTime: document.getElementById("fixedStartTime"),
+  fixedEndTime: document.getElementById("fixedEndTime"),
+  durationControl: document.getElementById("durationControl"),
 };
 
 const TASK_IDEAS = {
@@ -74,6 +81,19 @@ const TASK_IDEAS = {
     { title: "Call someone you miss", duration: 30 },
     { title: "Prepare an easy meal", duration: 60 },
   ],
+  prayer: [
+    { title: "Prayer and quiet reflection", duration: 15 },
+    { title: "Evening prayer", duration: 15 },
+  ],
+  meal: [
+    { title: "Breakfast", duration: 30 },
+    { title: "Lunch", duration: 45 },
+    { title: "Dinner", duration: 45 },
+  ],
+  break: [
+    { title: "Have a snack", duration: 15 },
+    { title: "Take a mindful break", duration: 15 },
+  ],
 };
 
 const IDEA_WINDOWS = {
@@ -82,12 +102,17 @@ const IDEA_WINDOWS = {
   sports: [16 * 60, 21 * 60],
   entertainment: [18 * 60, 22 * 60],
   work: [9 * 60, 17 * 60],
+  prayer: [6 * 60, 21 * 60],
+  meal: [6 * 60, 21 * 60],
+  break: [10 * 60, 17 * 60],
   life: [9 * 60, 18 * 60],
 };
 
 const BALANCED_IDEAS = [
   { type: "work", index: 1, label: "PRODUCTIVITY" },
   { type: "sports", index: 0, label: "MOVEMENT" },
+  { type: "prayer", index: 0, label: "REFLECTION" },
+  { type: "meal", index: 1, label: "NOURISHMENT" },
   { type: "entertainment", index: 1, label: "LEISURE" },
 ];
 
@@ -100,6 +125,7 @@ let scheduledTasks = [];
 let tasksById = new Map();
 let selectedIdeaSlot = null;
 let editingTaskId = null;
+let reschedulingTaskId = null;
 
 // ---------- clock ----------
 function tick() {
@@ -153,6 +179,16 @@ function applyIdea(type, index) {
 }
 
 function startPlanningIdea(type, idea) {
+  reschedulingTaskId = null;
+  const ideaWindow = getIdeaWindow(idea);
+  els.taskWindow.value = ideaWindow;
+  document.querySelectorAll(".feel-chip").forEach(chip => {
+    const active = (ideaWindow === "morning" && chip.dataset.feel === "before")
+      || (ideaWindow === "evening" && chip.dataset.feel === "after")
+      || (ideaWindow !== "morning" && ideaWindow !== "evening" && chip.dataset.feel === "flexible");
+    chip.classList.toggle("active", active);
+    chip.setAttribute("aria-pressed", String(active));
+  });
   const slot = findBestIdeaSlot(idea, type);
   setTaskType(type);
   els.taskTitle.value = idea.title;
@@ -184,6 +220,19 @@ function getActiveSuggestionSlot() {
 }
 
 function updateTimeChoiceUI() {
+  if (els.fixedCommitment.checked) {
+    els.suggestionTimeChoice.hidden = true;
+    els.customTimeFields.hidden = true;
+    els.availabilityControls.hidden = true;
+    els.focusNote.hidden = true;
+    els.fixedEventTimes.hidden = false;
+    els.durationControl.hidden = true;
+    els.btnFind.innerHTML = "Add this fixed event <span>→</span>";
+    return;
+  }
+  els.fixedEventTimes.hidden = true;
+  els.durationControl.hidden = false;
+  els.btnFind.innerHTML = "Find my best time <span>→</span>";
   const slot = getActiveSuggestionSlot();
   els.suggestionTimeChoice.hidden = !slot;
   if (!slot) {
@@ -291,35 +340,136 @@ function updateSelectedDate(date) {
     weekday: "long", day: "numeric", month: "long",
   });
   els.dateChip.textContent = isSameDay(selectedDate, new Date()) ? `TODAY · ${formatted}` : formatted.toUpperCase();
-  els.scheduleDateLabel.textContent = isSameDay(selectedDate, new Date()) ? "YOUR COMMITMENTS" : formatted.toUpperCase();
+  els.journeyTitle.textContent = isSameDay(selectedDate, new Date())
+    ? "Today's journey"
+    : `${selectedDate.toLocaleDateString("en-US", { weekday: "long" })}'s journey`;
+  els.scheduleDateLabel.textContent = isSameDay(selectedDate, new Date())
+    ? "YOUR COMMITMENTS"
+    : formatted.toUpperCase();
   els.taskDate.value = toDateInputValue(selectedDate);
-  renderWeek();
+  els.scheduleNotice.hidden = true;
   loadDay();
 }
 
-function renderWeek() {
-  const today = new Date();
-  const firstDay = new Date(selectedDate);
-  const mondayOffset = (firstDay.getDay() + 6) % 7;
-  firstDay.setDate(firstDay.getDate() - mondayOffset);
-  els.weekCalendar.innerHTML = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(firstDay);
-    date.setDate(firstDay.getDate() + index);
-    const classes = ["cal-day"];
-    if (isSameDay(date, today)) classes.push("today");
-    if (isSameDay(date, selectedDate)) classes.push("selected");
-    return `<button type="button" class="${classes.join(" ")}" data-date="${toDateInputValue(date)}" aria-pressed="${isSameDay(date, selectedDate)}">
-      <span>${date.toLocaleDateString("en-US", { weekday: "short" }).slice(0, 1)}</span>
-      <span class="num">${date.getDate()}</span>
-    </button>`;
-  }).join("");
+function formatClock(value) {
+  const minutes = minFromStr(value);
+  const hour = Math.floor(minutes / 60);
+  return `${hour % 12 || 12}:${String(minutes % 60).padStart(2, "0")} ${hour >= 12 ? "PM" : "AM"}`;
 }
 
-els.weekCalendar.addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-date]");
-  if (!button) return;
-  const [year, month, day] = button.dataset.date.split("-").map(Number);
-  updateSelectedDate(new Date(year, month - 1, day));
+function renderJourney(tasks) {
+  const ordered = [...tasks].sort((first, second) => {
+    if (!first.start_time) return second.start_time ? 1 : 0;
+    if (!second.start_time) return -1;
+    return minFromStr(first.start_time) - minFromStr(second.start_time);
+  });
+  const routePoints = [
+    { kind: "start", x: 336, time: "06:00" },
+    ...ordered.map((task, index) => ({
+      kind: "task",
+      task,
+      x: [520, 280, 520, 280, 472, 328][index % 6],
+      time: task.start_time || "",
+    })),
+    {
+      kind: "finish",
+      x: 464,
+      time: minToTime(Math.max(
+        21 * 60,
+        ...ordered.map(task => minFromStr(task.end_time))
+      )),
+    },
+  ].map((point, index) => ({ ...point, y: 76 + index * 138 }));
+  const routeHeight = routePoints[routePoints.length - 1].y + 84;
+  const routePath = routePoints.slice(1).reduce((path, point, index) => {
+    const previous = routePoints[index];
+    const middleY = Math.round((previous.y + point.y) / 2);
+    return `${path} C ${previous.x} ${middleY}, ${point.x} ${middleY}, ${point.x} ${point.y}`;
+  }, `M ${routePoints[0].x} ${routePoints[0].y}`);
+  const streetLines = [180, 340, 500, 660].map(x =>
+    `<path d="M ${x} 0 V ${routeHeight}" />`
+  ).join("");
+  const crossStreets = routePoints.filter((_, index) => index % 2 === 0).map(point =>
+    `<path d="M 0 ${point.y + 32} H 800" />`
+  ).join("");
+  const routeRows = routePoints.map((point, index) => {
+    const centered = index === 0 || point.kind === "finish";
+    const cardSide = centered ? (point.kind === "start" ? "right" : "left") : point.x > 400 ? "left" : "right";
+    const pointStyle = `--route-x:${point.x / 8}%;--route-y:${point.y}px`;
+    if (point.kind === "start" || point.kind === "finish") {
+      const start = point.kind === "start";
+      const icon = start ? "⌂" : "☾";
+      const label = start ? "START · POINT A" : "DAY COMPLETE · POINT B";
+      const title = start ? "Home" : "Wind down";
+      const time = formatClock(point.time);
+      return `<div class="route-stop route-stop-${point.kind} ${cardSide}" style="${pointStyle}">
+        <span class="route-pin route-pin-${point.kind}" aria-hidden="true"><span>${icon}</span></span>
+        <div class="route-card route-card-${point.kind}">
+          <small>${label}</small><strong>${title}</strong><span>${time} · ${start ? "Your day begins" : "You made it through today"}</span>
+        </div>
+      </div>`;
+    }
+
+    const task = point.task;
+    const category = taskCategory(task);
+    const scheduled = Boolean(task.start_time && task.end_time);
+    const timeLabel = scheduled
+      ? `${formatClock(task.start_time)} – ${formatClock(task.end_time)}`
+      : "TIME NEEDED";
+    const place = task.location
+      ? escapeHtml(task.location)
+      : `${task.duration_min} min · ${escapeHtml(category)}`;
+    const card = `<span class="route-card-copy"><small>${scheduled ? escapeHtml(timeLabel) : timeLabel} · STOP ${String(index).padStart(2, "0")}</small>
+      <strong>${escapeHtml(task.title)}</strong><span>${scheduled ? place : "Couldn't fit around fixed events"}</span></span>`;
+    const icon = `<span class="route-pin route-pin-task ${cardKind(category)}" aria-hidden="true"><span>${taskIcon(category)}</span></span>`;
+    const ariaLabel = `${scheduled ? timeLabel : "Needs a time"}: ${task.title}`;
+    if (scheduled && task.id) {
+      return `<button class="route-stop ${cardSide}" style="${pointStyle}" type="button"
+        data-task-action="edit" data-task-id="${escapeHtml(task.id)}" aria-label="Edit ${escapeHtml(ariaLabel)}">
+        ${icon}<span class="route-card">${card}</span></button>`;
+    }
+    if (!scheduled && task.id) {
+      return `<button class="route-stop ${cardSide} route-stop-unscheduled" style="${pointStyle}" type="button"
+        data-reschedule-task-id="${escapeHtml(task.id)}" aria-label="Find a time for ${escapeHtml(task.title)}">
+        ${icon}<span class="route-card">${card}</span></button>`;
+    }
+    return `<div class="route-stop ${cardSide} route-stop-unscheduled" style="${pointStyle}">
+      ${icon}<span class="route-card">${card}</span></div>`;
+  }).join("");
+
+  els.dayJourney.innerHTML = `
+    <div class="route-map" style="--route-height:${routeHeight}px">
+      <svg class="route-art" viewBox="0 0 800 ${routeHeight}" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <marker id="route-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L6,3 z" fill="#d39a55" />
+          </marker>
+        </defs>
+        <path class="map-river" d="M 0 300 C 190 265, 150 420, 330 400 S 570 430, 800 350" />
+        <path class="map-park" d="M 24 56 H 164 V 112 H 24 Z M 634 220 H 770 V 278 H 634 Z M 28 590 H 164 V 650 H 28 Z" />
+        <g class="map-streets">${streetLines}${crossStreets}</g>
+        <path class="route-road-edge" d="${routePath}" />
+        <path class="route-road" d="${routePath}" />
+        <path class="route-centerline" d="${routePath}" marker-mid="url(#route-arrow)" marker-end="url(#route-arrow)" />
+      </svg>
+      <div class="route-stops">
+        ${routeRows}
+      </div>
+    </div>
+    ${ordered.length ? "" : `<div class="route-empty"><span>Your route is open.</span><button type="button" data-add-event>Plan your first stop <span>→</span></button></div>`}
+    <div class="route-legend"><span><i class="route-legend-line"></i> Your day’s route</span><span>Tap any stop to edit it</span></div>
+  `;
+}
+
+els.previousDay.addEventListener("click", () => {
+  const date = new Date(selectedDate);
+  date.setDate(date.getDate() - 1);
+  updateSelectedDate(date);
+});
+els.nextDay.addEventListener("click", () => {
+  const date = new Date(selectedDate);
+  date.setDate(date.getDate() + 1);
+  updateSelectedDate(date);
 });
 
 els.taskDate.addEventListener("change", () => {
@@ -340,9 +490,9 @@ document.getElementById("focusToggle").addEventListener("change", selectCustomTi
 document.querySelectorAll('input[name="suggestionTimeChoice"]').forEach(input => {
   input.addEventListener("change", updateTimeChoiceUI);
 });
+els.fixedCommitment.addEventListener("change", updateTimeChoiceUI);
 
 els.taskDate.value = toDateInputValue(selectedDate);
-renderWeek();
 updateSelectedDate(selectedDate);
 
 function minToTime(min) {
@@ -388,8 +538,14 @@ function findBestIdeaSlot(idea, type) {
       : null;
   }
 
-  const preferred = IDEA_WINDOWS[type] || [6 * 60, 23 * 60];
-  return findInRange(preferred[0], preferred[1]) || findInRange(6 * 60, 23 * 60);
+  const title = String(idea.title || "").toLowerCase();
+  const mealWindow = title.includes("breakfast") ? [7 * 60, 10 * 60]
+    : title.includes("lunch") ? [11 * 60 + 30, 14 * 60]
+      : title.includes("dinner") ? [17 * 60, 20 * 60]
+        : null;
+  const preferred = mealWindow || IDEA_WINDOWS[type] || [6 * 60, 23 * 60];
+  return findInRange(preferred[0], preferred[1])
+    || (mealWindow ? null : findInRange(6 * 60, 23 * 60));
 }
 
 function formatIdeaSlot(slot) {
@@ -410,13 +566,28 @@ function renderSuggestedTaskTime() {
     : "No open time · choose another day";
 }
 
+function getIdeaWindow(idea) {
+  const title = idea.title.toLowerCase();
+  if (title.includes("breakfast")) return "morning";
+  if (title.includes("lunch")) return "afternoon";
+  if (title.includes("dinner") || title.includes("evening")) return "evening";
+  if (title.includes("snack")) return "afternoon";
+  return "morning";
+}
+
 function taskIcon(kind) {
-  const map = { study: '📖', gym: '🏃‍♂️', sports: '⚽', entertainment: '♫', work: '🏢', life: '📅' };
+  const map = {
+    study: '📖', gym: '🏃‍♂️', sports: '⚽', entertainment: '♫',
+    work: '🏢', prayer: '☼', meal: '◒', break: '☕', life: '⌂',
+  };
   return map[kind] || '📅';
 }
 
 function cardKind(kind) {
-  const map = { study: 'suggested', gym: 'gym', sports: 'gym', entertainment: 'evening', work: 'office', life: 'office' };
+  const map = {
+    study: 'suggested', gym: 'gym', sports: 'gym', entertainment: 'evening',
+    work: 'office', prayer: 'prayer', meal: 'meal', break: 'break', life: 'office',
+  };
   return map[kind] || 'office';
 }
 
@@ -427,6 +598,9 @@ function taskCategory(task) {
   if (title.includes("sport") || title.includes("run") || title.includes("badminton") || title.includes("football")) return "sports";
   if (title.includes("movie") || title.includes("film") || title.includes("episode") || title.includes("album") || title.includes("podcast")) return "entertainment";
   if (title.includes("office") || title.includes("work")) return "work";
+  if (title.includes("prayer") || title.includes("pray")) return "prayer";
+  if (title.includes("breakfast") || title.includes("lunch") || title.includes("dinner")) return "meal";
+  if (title.includes("snack") || title.includes("break")) return "break";
   return "life";
 }
 
@@ -466,31 +640,6 @@ function renderTaskCardHTML(t, kind, editable = false) {
   `;
 }
 
-function renderTimeline(tasks) {
-  const dayStart = 6 * 60;
-  const dayEnd = 21 * 60;
-  const minutesShown = dayEnd - dayStart;
-  const events = tasks.map(task => {
-    const start = minFromStr(task.start_time);
-    const end = minFromStr(task.end_time);
-    const left = Math.max(0, (start - dayStart) / minutesShown * 100);
-    const right = Math.min(100, (end - dayStart) / minutesShown * 100);
-    if (right <= left) return "";
-    const startLabel = minToTime(start);
-    const endLabel = minToTime(end);
-    const category = taskCategory(task);
-    return `<div class="timeline-event ${cardKind(category)}" style="left:${left}%;width:${right - left}%"
-      title="${escapeHtml(task.title)} · ${startLabel}–${endLabel}" aria-label="${escapeHtml(task.title)}, ${startLabel} to ${endLabel}">
-      <strong>${escapeHtml(task.title)}</strong><span>${startLabel} – ${endLabel}</span>
-    </div>`;
-  }).join("");
-
-  els.timelineDate.textContent = isSameDay(selectedDate, new Date())
-    ? "TODAY"
-    : selectedDate.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" }).toUpperCase();
-  els.dayTimeline.innerHTML = events || `<span class="timeline-empty">No commitments yet — keep the day open.</span>`;
-}
-
 // ---------- screen navigation ----------
 function show(screenId) {
   if (screenId === "add") {
@@ -508,7 +657,10 @@ function show(screenId) {
 
 els.navLinks.forEach(n => n.addEventListener("click", (e) => {
   e.preventDefault();
-  if (n.dataset.screen === "add") els.taskDate.value = toDateInputValue(selectedDate);
+  if (n.dataset.screen === "add") {
+    reschedulingTaskId = null;
+    els.taskDate.value = toDateInputValue(selectedDate);
+  }
   show(n.dataset.screen);
 }));
 document.querySelector(".site-brand").addEventListener("click", event => {
@@ -516,7 +668,10 @@ document.querySelector(".site-brand").addEventListener("click", event => {
   show("day");
   window.location.hash = "day";
 });
-els.btnPlanDay.addEventListener("click", () => show("add"));
+els.btnPlanDay.addEventListener("click", () => {
+  reschedulingTaskId = null;
+  show("add");
+});
 els.btnBackAdd.addEventListener("click", () => show("day"));
 els.btnBackPlan.addEventListener("click", () => show("day"));
 document.getElementById("suggestedTask").addEventListener("click", () => {
@@ -581,14 +736,18 @@ function formPayload() {
     afternoon: ["12:00", "17:00"],
     evening: ["17:00", "21:00"],
     }[selectedWindow] || ["06:00", "23:00"]);
+  const fixedStart = els.fixedStartTime.value;
+  const fixedEnd = els.fixedEndTime.value;
+  const isFixed = els.fixedCommitment.checked;
   return {
     title: els.taskTitle.value.trim(),
     type: selectedType,
     location: "",
-    duration_min: duration,
-    start_time: "",
-    end_time: "",
+    duration_min: isFixed ? minFromStr(fixedEnd) - minFromStr(fixedStart) : duration,
+    start_time: isFixed ? fixedStart : "",
+    end_time: isFixed ? fixedEnd : "",
     priority: "medium",
+    movable: !isFixed,
     preferred_window: useSuggestedTime || useExactCustomTime
       ? "any"
       : (document.getElementById("focusToggle").checked
@@ -605,6 +764,15 @@ function formPayload() {
 }
 
 function validateTimeChoice() {
+  if (els.fixedCommitment.checked) {
+    const start = els.fixedStartTime.value;
+    const end = els.fixedEndTime.value;
+    if (!start || !end || minFromStr(end) - minFromStr(start) < 5) {
+      alert("Choose a fixed start and end time at least 5 minutes apart.");
+      return false;
+    }
+    return true;
+  }
   const slot = getActiveSuggestionSlot();
   if (!slot) return true;
 
@@ -642,19 +810,21 @@ async function loadDay() {
     const tasks = await res.json();
     const dateKey = toDateInputValue(selectedDate);
     const seen = new Set();
-    const fixed = tasks.filter(t => {
-      if (!t.start_time || !t.end_time || (t.date && t.date !== dateKey)) return false;
+    const dayTasks = tasks.filter(t => {
+      if ((t.date && t.date !== dateKey) || (!t.date && (!t.start_time || !t.end_time))) return false;
       const signature = `${t.date || dateKey}|${t.start_time}|${t.end_time}|${t.title}`;
       if (seen.has(signature)) return false;
       seen.add(signature);
       return true;
     });
+    const fixed = dayTasks.filter(task => task.start_time && task.end_time);
+    const unscheduled = dayTasks.filter(task => task.movable && !task.start_time);
     scheduledTasks = fixed;
-    tasksById = new Map(fixed.filter(task => task.id).map(task => [task.id, task]));
+    tasksById = new Map(dayTasks.filter(task => task.id).map(task => [task.id, task]));
     els.scheduleCount.textContent = `${fixed.length} ${fixed.length === 1 ? "thing" : "things"}`;
     els.fixedTasks.innerHTML = fixed.map(t => renderTaskCardHTML(t, taskCategory(t), true)).join('') ||
       `<div class="empty-state">Nothing fixed in your day yet. Add a task and we’ll make room.</div>`;
-    renderTimeline(fixed);
+    renderJourney([...fixed, ...unscheduled]);
     renderIdeaSuggestions();
     renderSuggestedTaskTime();
     renderBalancedSuggestions();
@@ -662,7 +832,7 @@ async function loadDay() {
     scheduledTasks = [];
     tasksById = new Map();
     els.fixedTasks.innerHTML = `<div class="empty-state">We couldn’t load your schedule. Please refresh to try again.</div>`;
-    els.dayTimeline.innerHTML = `<span class="timeline-empty">Your timeline couldn't be loaded.</span>`;
+    els.dayJourney.innerHTML = `<div class="journey-empty">Your day couldn't be loaded. Please refresh to try again.</div>`;
     renderIdeaSuggestions();
     renderSuggestedTaskTime();
     renderBalancedSuggestions();
@@ -707,6 +877,38 @@ els.fixedTasks.addEventListener("click", async event => {
     alert(error.message || "We couldn't remove this task. Please try again.");
   }
 });
+
+els.dayJourney.addEventListener("click", event => {
+  if (event.target.closest("[data-add-event]")) {
+    reschedulingTaskId = null;
+    show("add");
+    return;
+  }
+  const unscheduled = event.target.closest("[data-reschedule-task-id]");
+  if (unscheduled) {
+    const task = tasksById.get(unscheduled.dataset.rescheduleTaskId);
+    if (task) startReschedulingTask(task);
+    return;
+  }
+  const stop = event.target.closest("[data-task-action='edit'][data-task-id]");
+  if (stop) openTaskEditor(stop.dataset.taskId);
+});
+
+function startReschedulingTask(task) {
+  reschedulingTaskId = task.id;
+  setTaskType(taskCategory(task));
+  els.taskTitle.value = task.title;
+  els.taskDuration.value = String(task.duration_min);
+  els.taskDate.value = toDateInputValue(selectedDate);
+  els.fixedCommitment.checked = false;
+  const preferredWindow = task.preferred_window;
+  els.taskWindow.value = ["morning", "afternoon", "evening"].includes(preferredWindow)
+    ? preferredWindow
+    : "morning";
+  selectedIdeaSlot = null;
+  updateTimeChoiceUI();
+  show("add");
+}
 
 els.taskEditorForm.addEventListener("submit", async event => {
   event.preventDefault();
@@ -762,10 +964,13 @@ async function planTask(payload) {
     return;
   }
   try {
+    const requestPayload = reschedulingTaskId
+      ? { ...payload, exclude_task_id: reschedulingTaskId }
+      : payload;
     const res = await fetch(`${API}/plan`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(requestPayload),
     });
     await throwIfResponseFailed(res, "Could not create a plan");
     const plan = await res.json();
@@ -776,6 +981,37 @@ async function planTask(payload) {
   } catch (error) {
     console.error("Could not create a schedule plan:", error);
     alert(error.message || "We couldn't reach your planner. Check that the Daylight server is running, then try again.");
+  }
+}
+
+async function saveFixedEvent(payload) {
+  try {
+    const response = await fetch(`${API}/tasks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    await throwIfResponseFailed(response, "Could not add this event");
+    const result = await response.json();
+    await loadDay();
+    show("day");
+    reschedulingTaskId = null;
+    const moved = Array.isArray(result.rescheduled) ? result.rescheduled.length : 0;
+    const unscheduled = Array.isArray(result.unscheduled) ? result.unscheduled : [];
+    els.scheduleNotice.classList.toggle("warning", unscheduled.length > 0);
+    els.scheduleNotice.textContent = unscheduled.length
+      ? `Added ${payload.title}. ${moved} ${moved === 1 ? "activity was" : "activities were"} moved; ${unscheduled.length} ${unscheduled.length === 1 ? "activity needs" : "activities need"} a new time.`
+      : moved
+        ? `Added ${payload.title}. ${moved} ${moved === 1 ? "activity was" : "activities were"} moved to make room.`
+        : `Added ${payload.title}. Your other plans still fit around it.`;
+    els.scheduleNotice.hidden = false;
+    els.fixedCommitment.checked = false;
+    els.fixedStartTime.value = "";
+    els.fixedEndTime.value = "";
+    updateTimeChoiceUI();
+  } catch (error) {
+    console.error("Could not add the fixed event:", error);
+    alert(error.message || "We couldn't add this event. Please check your connection and try again.");
   }
 }
 
@@ -863,6 +1099,10 @@ function renderPlan(plan, payload) {
 els.btnFind.addEventListener("click", () => {
   if (!validateTimeChoice()) return;
   const payload = formPayload();
+  if (!payload.movable) {
+    saveFixedEvent(payload);
+    return;
+  }
   planTask(payload);
 });
 
@@ -890,12 +1130,15 @@ els.btnAddCalendar.addEventListener("click", async () => {
     end_time: minToTime(taskBlock.end_min),
   };
   try {
-    const res = await fetch(`${API}/tasks`, {
-      method: "POST",
+    const res = await fetch(reschedulingTaskId
+      ? `${API}/tasks/${encodeURIComponent(reschedulingTaskId)}`
+      : `${API}/tasks`, {
+      method: reschedulingTaskId ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
     await throwIfResponseFailed(res, "Could not save your task");
+    reschedulingTaskId = null;
     await loadDay();
     show("day");
     latestPlan = null;

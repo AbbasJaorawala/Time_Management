@@ -581,6 +581,125 @@ button.task-card.suggested { cursor: pointer; }
   border: 1px solid #eadcf7; border-radius: 16px; background: #fbf8ff;
 }
 .suggestion-time-copy h3 { margin: 5px 0 3px; font-size: 15px; }
+
+.journey-wrap {
+  position: relative; margin-top: 30px; padding: 22px 22px 18px;
+  border: 1px solid #eee7e2; border-radius: 21px;
+  background: rgba(255,255,255,.72); box-shadow: var(--shadow-sm);
+}
+.journey-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.journey-heading h2 { margin: 5px 0 3px; font-size: 17px; letter-spacing: -.4px; }
+.journey-heading p { margin: 0; color: #948d97; font-size: 10px; }
+.journey-nav { display: flex; gap: 6px; }
+.journey-nav button {
+  display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--border);
+  border-radius: 11px; background: #fff; color: var(--ink); cursor: pointer; font-size: 16px;
+}
+.journey-nav button:hover { border-color: #efb49e; background: #fff8f2; }
+.journey-map { position: relative; margin-top: 16px; }
+.route-map {
+  position: relative; min-height: var(--route-height); overflow: hidden;
+  border: 1px solid #e8e2d8; border-radius: 18px;
+  background-color: #f1f0e6;
+  background-image: radial-gradient(ellipse at 18% 24%, rgba(255,255,255,.5), transparent 38%),
+    radial-gradient(ellipse at 80% 75%, rgba(255,255,255,.52), transparent 36%);
+}
+.route-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.map-park { fill: #dce8cf; opacity: .8; }
+.map-river { fill: none; stroke: #cce3e0; stroke-width: 54; opacity: .8; }
+.map-streets { fill: none; stroke: #dedfd4; stroke-width: 1.4; }
+.route-road-edge { fill: none; stroke: #c5b99f; stroke-width: 27; stroke-linecap: round; stroke-linejoin: round; }
+.route-road { fill: none; stroke: #fffdf6; stroke-width: 21; stroke-linecap: round; stroke-linejoin: round; }
+.route-centerline { fill: none; stroke: #e7b66c; stroke-width: 1.5; stroke-dasharray: 4 9; stroke-linecap: round; }
+.route-stops { position: absolute; inset: 0; }
+.route-stop {
+  position: absolute; z-index: 1; top: var(--route-y); left: 0; width: 100%; height: 0;
+  padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left;
+}
+button.route-stop { cursor: pointer; }
+.route-pin {
+  position: absolute; top: 0; left: var(--route-x); z-index: 2;
+  display: grid; width: 39px; height: 39px; place-items: center;
+  border: 4px solid #fff; border-radius: 50% 50% 50% 10px;
+  background: #fb986d; box-shadow: 0 3px 9px rgba(49, 45, 54, .23);
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+.route-pin > span { display: grid; width: 100%; height: 100%; place-items: center; font-size: 15px; transform: rotate(45deg); }
+.route-pin-task.office, .route-pin-task.prayer { background: #8d78ac; }
+.route-pin-task.gym { background: #87995d; }
+.route-pin-task.evening, .route-pin-task.break { background: #d29d59; }
+.route-pin-task.meal { background: #d7a148; }
+.route-pin-start { background: #668d61; }
+.route-pin-finish { background: #625e76; }
+.route-card {
+  position: absolute; top: 0; display: grid; gap: 3px; width: clamp(148px, 42%, 310px);
+  padding: 10px 12px; border: 1px solid rgba(226, 218, 204, .95); border-radius: 12px;
+  background: rgba(255, 255, 255, .96); box-shadow: 0 4px 12px rgba(48, 37, 46, .1);
+  transform: translateY(-50%); transition: .18s ease;
+}
+.route-stop.right .route-card { left: calc(var(--route-x) + 26px); }
+.route-stop.left .route-card { right: calc(100% - var(--route-x) + 26px); }
+.route-card small, .route-card-copy small {
+  color: #8e8291; font-size: 8px; font-weight: 800; letter-spacing: .45px;
+}
+.route-card-copy { display: grid; gap: 3px; min-width: 0; }
+.route-card strong, .route-card-copy strong {
+  overflow: hidden; color: var(--ink); font-size: 11px; text-overflow: ellipsis; white-space: nowrap;
+}
+.route-card > span, .route-card-copy > span { overflow: hidden; color: #928a95; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.route-stop-start .route-card { border-color: #d7e3cb; background: #fbfff8; }
+.route-stop-finish .route-card { border-color: #ded8eb; background: #fbf9ff; }
+.route-stop-unscheduled .route-card { border-style: dashed; background: #fffaf5; }
+button.route-stop:hover .route-card { border-color: #eea58b; box-shadow: 0 7px 18px rgba(48, 37, 46, .15); }
+.route-stop-unscheduled .route-pin { background: #b7a0a9; }
+.route-empty { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 4px 0; }
+.route-empty > span { color: #797483; font-size: 10px; }
+.route-empty button {
+  padding: 8px 11px; border: 0; border-radius: 10px; background: var(--orange-dark);
+  color: white; cursor: pointer; font-size: 10px; font-weight: 750;
+}
+.route-legend { display: flex; justify-content: space-between; gap: 12px; padding: 12px 4px 0; color: #938b96; font-size: 9px; }
+.route-legend > span:first-child { display: flex; align-items: center; gap: 6px; color: #746d79; }
+.route-legend-line { width: 19px; border-top: 3px solid #e7b66c; }
+.journey-empty {
+  position: relative; z-index: 1; display: flex; min-height: 170px; align-items: center;
+  flex-direction: column; justify-content: center; gap: 8px; padding: 20px; text-align: center;
+}
+.journey-empty .journey-node { width: 42px; height: 42px; border-width: 0; background: #fff0d9; }
+.journey-empty strong { font-size: 12px; }
+.journey-empty > span:not(.journey-node) { max-width: 250px; color: #958d98; font-size: 10px; }
+.journey-empty button {
+  margin-top: 5px; padding: 8px 12px; border: 0; border-radius: 10px;
+  background: var(--orange-dark); color: #fff; cursor: pointer; font-size: 10px; font-weight: 750;
+}
+.schedule-notice {
+  padding: 11px 13px; margin-top: 12px; border: 1px solid #dce8cb; border-radius: 12px;
+  background: #f2f7e9; color: #596a45; font-size: 10px; line-height: 1.5;
+}
+.schedule-notice.warning { border-color: #f0d7b1; background: #fff5e8; color: #865c35; }
+.fixed-event-toggle {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; margin-top: 18px;
+  border: 1px solid #eee7e2; border-radius: 13px; background: #fff; cursor: pointer;
+}
+.fixed-event-toggle input { width: 16px; height: 16px; flex: 0 0 auto; margin: 2px 0 0; accent-color: var(--orange-dark); }
+.fixed-event-toggle strong, .fixed-event-toggle small { display: block; }
+.fixed-event-toggle strong { font-size: 11px; }
+.fixed-event-toggle small { margin-top: 2px; color: #928a95; font-size: 9px; }
+.fixed-event-times { margin-top: 14px; }
+.fixed-event-times .row2 > label { color: #726d7b; font-size: 10px; font-weight: 700; }
+.fixed-event-times .row2 input { display: block; width: 100%; }
+.fixed-event-times > p { margin: 7px 0 0; color: #918995; font-size: 9px; }
+
+@media (max-width: 760px) {
+  .journey-wrap { margin-top: 20px; padding: 17px 13px 13px; }
+  .journey-map { margin-top: 13px; }
+  .route-pin { width: 34px; height: 34px; }
+  .route-card { width: clamp(142px, 42%, 260px); padding: 8px 9px; }
+  .route-card small, .route-card-copy small { font-size: 7px; }
+  .route-card strong, .route-card-copy strong { font-size: 10px; }
+  .route-card > span, .route-card-copy > span { font-size: 8px; }
+  .route-legend { font-size: 8px; }
+}
 .suggestion-time-copy p { margin: 0; color: #736b7a; font-size: 11px; }
 .time-choice-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .time-choice-options label {

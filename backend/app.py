@@ -21,7 +21,9 @@ HOME_FILE = os.path.join(BASE_DIR, "home.json")
 DEFAULT_HOME = "Home"
 MAX_TASKS = 100
 MAX_LOCATIONS = 10
-VALID_TASK_TYPES = {"study", "gym", "sports", "entertainment", "work", "life"}
+VALID_TASK_TYPES = {
+    "study", "gym", "sports", "entertainment", "work", "prayer", "meal", "break", "life"
+}
 VALID_WINDOWS = {"morning", "afternoon", "evening", "any"}
 VALID_PRIORITIES = {"high", "medium", "low"}
 VALID_ENERGY_LEVELS = {"balanced", "focused", "gentle"}
@@ -36,6 +38,10 @@ SMART_DEFAULTS = {
     "breakfast": {"priority": "high", "preferred_window": "morning", "duration_min": 30},
     "lunch": {"priority": "medium", "preferred_window": "afternoon", "duration_min": 45},
     "dinner": {"priority": "medium", "preferred_window": "evening", "duration_min": 45},
+    "snack": {"priority": "low", "preferred_window": "afternoon", "duration_min": 15},
+    "prayer": {"priority": "high", "preferred_window": "any", "duration_min": 15},
+    "wedding": {"priority": "high", "preferred_window": "any", "duration_min": 180},
+    "meeting": {"priority": "high", "preferred_window": "any", "duration_min": 60},
     "swimming": {"priority": "medium", "preferred_window": "evening", "duration_min": 60},
     "jogging": {"priority": "medium", "preferred_window": "morning", "duration_min": 30},
     "run": {"priority": "medium", "preferred_window": "morning", "duration_min": 30},
@@ -142,6 +148,12 @@ def validate_location(value, field_name="Location", allow_empty=True):
 
 def infer_task_type(title):
     normalized = title.casefold()
+    if any(word in normalized for word in ("prayer", "pray", "meditation", "worship")):
+        return "prayer"
+    if any(word in normalized for word in ("breakfast", "lunch", "dinner", "meal")):
+        return "meal"
+    if any(word in normalized for word in ("snack", "tea break", "coffee break")):
+        return "break"
     if any(word in normalized for word in ("study", "exam", "flashcard", "chapter", "quiz")):
         return "study"
     if any(word in normalized for word in ("gym", "workout", "exercise", "stretch")):
@@ -209,7 +221,10 @@ def validate_task(data, allow_id=True):
         "end_time": end_time,
         "priority": priority,
         "preferred_window": preferred_window,
+        "movable": data.get("movable", False),
     }
+    if not isinstance(task["movable"], bool):
+        raise ValueError("Movable must be true or false.")
     if window_start:
         task["window_start"] = window_start
         task["window_end"] = window_end
@@ -254,6 +269,59 @@ def fixed_tasks_overlap(first, second):
     second_start = parse_time(second["start_time"], "Start time")
     second_end = parse_time(second["end_time"], "End time")
     return first_start < second_end and second_start < first_end
+
+
+def reflow_day(tasks, date_str):
+    """Replan movable events around fixed commitments without needlessly moving them."""
+    day_tasks = [
+        task for task in tasks
+        if task.get("date") == date_str
+        or (not task.get("date") and not task.get("movable")
+            and task.get("start_time") and task.get("end_time"))
+    ]
+    planner_tasks = []
+    previous_times = {}
+    for task in day_tasks:
+        planner_task = dict(task)
+        if task.get("movable"):
+            task_id = task.get("id")
+            if task_id:
+                previous_times[task_id] = (task.get("start_time", ""), task.get("end_time", ""))
+                if task.get("start_time"):
+                    planner_task["preferred_start_min"] = parse_time(
+                        task["start_time"], "Start time"
+                    )
+            planner_task["start_time"] = ""
+            planner_task["end_time"] = ""
+        planner_tasks.append(planner_task)
+
+    planned = plan_day(planner_tasks, {}, date_str)
+    blocks_by_id = {
+        block["task_id"]: block for block in planned
+        if block.get("type") == "task" and block.get("task_id")
+    }
+    rescheduled = []
+    unscheduled = []
+    for task in day_tasks:
+        if not task.get("movable") or not task.get("id"):
+            continue
+        block = blocks_by_id.get(task["id"])
+        old_start, old_end = previous_times[task["id"]]
+        if block:
+            task["start_time"] = f"{block['start_min'] // 60:02d}:{block['start_min'] % 60:02d}"
+            task["end_time"] = f"{block['end_min'] // 60:02d}:{block['end_min'] % 60:02d}"
+            if (old_start, old_end) != (task["start_time"], task["end_time"]):
+                rescheduled.append({
+                    "id": task["id"],
+                    "title": task["title"],
+                    "old_start_time": old_start,
+                    "new_start_time": task["start_time"],
+                })
+        else:
+            task["start_time"] = ""
+            task["end_time"] = ""
+            unscheduled.append({"id": task["id"], "title": task["title"]})
+    return rescheduled, unscheduled
 
 
 def deduplicate_tasks(tasks):
@@ -369,10 +437,21 @@ def add_task():
         return jsonify({"error": "The task list is full. Remove a task before adding another."}), 409
     if any(task_signature(existing) == task_signature(task) for existing in tasks):
         return jsonify({"error": "This task is already on your schedule."}), 409
+    if task.get("date") and not task.get("movable") and any(
+        not existing.get("movable") and fixed_tasks_overlap(task, existing)
+        for existing in tasks
+    ):
+        return jsonify({"error": "This time overlaps another fixed event."}), 409
     task["id"] = str(uuid.uuid4())
     tasks.append(task)
+    rescheduled, unscheduled = ([], [])
+    if task.get("date"):
+        rescheduled, unscheduled = reflow_day(tasks, task["date"])
     save_tasks(tasks)
-    return jsonify(task), 201
+    response = dict(task)
+    response["rescheduled"] = rescheduled
+    response["unscheduled"] = unscheduled
+    return jsonify(response), 201
 
 
 @app.put("/api/tasks/<task_id>")
@@ -398,12 +477,17 @@ def update_task(task_id):
     ):
         return jsonify({"error": "This task is already on your schedule."}), 409
     if any(
-        index != task_index and fixed_tasks_overlap(updated, existing)
+        index != task_index
+        and not updated.get("movable")
+        and not existing.get("movable")
+        and fixed_tasks_overlap(updated, existing)
         for index, existing in enumerate(tasks)
     ):
         return jsonify({"error": "This time overlaps another scheduled task."}), 409
 
     tasks[task_index] = updated
+    if updated.get("date"):
+        reflow_day(tasks, updated["date"])
     save_tasks(tasks)
     return jsonify(updated)
 
@@ -416,10 +500,13 @@ def delete_task(task_id):
         return jsonify({"error": "Task not found."}), 404
 
     tasks = validated_saved_tasks()
+    removed_task = next((task for task in tasks if task.get("id") == task_id), None)
     remaining = [task for task in tasks if task.get("id") != task_id]
     if len(remaining) == len(tasks):
         return jsonify({"error": "Task not found."}), 404
     tasks = remaining
+    if removed_task.get("date"):
+        reflow_day(tasks, removed_task["date"])
     save_tasks(tasks)
     return jsonify({"ok": True})
 
@@ -428,6 +515,12 @@ def delete_task(task_id):
 def plan():
     data = read_json_object()
     date_str = validate_date(data.get("date", datetime.now().strftime("%Y-%m-%d")))
+    exclude_task_id = data.get("exclude_task_id")
+    if exclude_task_id is not None:
+        try:
+            exclude_task_id = str(uuid.UUID(str(exclude_task_id)))
+        except (ValueError, TypeError, AttributeError) as error:
+            raise ValueError("Excluded task id must be a valid UUID.") from error
     tasks_raw = data.get("tasks")
     if tasks_raw is None:
         tasks = validated_saved_tasks()
@@ -437,6 +530,8 @@ def plan():
             if task.get("date") == date_str
             or (not task.get("date") and task.get("start_time") and task.get("end_time"))
         ]
+        if exclude_task_id:
+            tasks = [task for task in tasks if task.get("id") != exclude_task_id]
         if "title" in data:
             tasks.insert(0, validate_task(data, allow_id=False))
     else:

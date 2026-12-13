@@ -33,10 +33,21 @@
         <div class="day-progress"><span class="progress-sun">☀</span><span><strong id="scheduleCount">3 things</strong><small>on your schedule</small></span></div>
       </div>
 
-      <div class="calendar-wrap">
-        <div class="calendar-heading"><strong>Your week</strong><span>Make today feel manageable.</span></div>
-        <div class="calendar" id="weekCalendar" aria-label="Choose a day"></div>
-      </div>
+      <section class="journey-wrap" aria-labelledby="journeyTitle">
+        <div class="journey-heading">
+          <div>
+            <div class="eyebrow">YOUR DAILY ROUTE</div>
+            <h2 id="journeyTitle">Today's journey</h2>
+            <p>Every task, connected from your first stop to day’s end.</p>
+          </div>
+          <div class="journey-nav" aria-label="Choose a day">
+            <button type="button" id="previousDay" aria-label="Previous day">←</button>
+            <button type="button" id="nextDay" aria-label="Next day">→</button>
+          </div>
+        </div>
+        <div class="journey-map" id="dayJourney" aria-live="polite"></div>
+        <div id="scheduleNotice" class="schedule-notice" role="status" hidden></div>
+      </section>
 
         </div>
         <div class="day-sidebar">
@@ -85,20 +96,6 @@
         </div>
       </div>
 
-      <section class="desktop-agenda" aria-label="Today's timeline">
-        <div class="agenda-heading">
-          <div>
-            <div class="eyebrow">A LITTLE STRUCTURE</div>
-            <h2>Your day at a glance</h2>
-          </div>
-          <span class="agenda-date" id="timelineDate">TODAY</span>
-        </div>
-        <div class="timeline-scale" aria-hidden="true">
-          <span>6 AM</span><span>9 AM</span><span>12 PM</span><span>3 PM</span><span>6 PM</span><span>9 PM</span>
-        </div>
-        <div class="timeline-track" id="dayTimeline" aria-live="polite"></div>
-        <div class="timeline-legend"><span class="legend-dot"></span> Your commitments <span class="legend-open">The rest is yours</span></div>
-      </section>
     </section>
 
     <!-- SCREEN 2 — Add a task -->
@@ -122,6 +119,9 @@
           <button class="chip type-chip" data-type="sports" type="button" aria-pressed="false"><span>⚽</span> Sports</button>
           <button class="chip type-chip" data-type="entertainment" type="button" aria-pressed="false"><span>♫</span> Entertainment</button>
           <button class="chip type-chip" data-type="work" type="button" aria-pressed="false"><span>▣</span> Work</button>
+          <button class="chip type-chip" data-type="prayer" type="button" aria-pressed="false"><span>☼</span> Prayer</button>
+          <button class="chip type-chip" data-type="meal" type="button" aria-pressed="false"><span>◒</span> Meals</button>
+          <button class="chip type-chip" data-type="break" type="button" aria-pressed="false"><span>☕</span> Snack / break</button>
           <button class="chip type-chip" data-type="life" type="button" aria-pressed="false"><span>⌂</span> Life admin</button>
         </div>
 
@@ -131,12 +131,27 @@
         </div>
         <div class="idea-suggestions" id="ideaSuggestions" aria-label="Suggested task ideas"></div>
 
+        <div id="durationControl">
         <div class="form-label">Time to set aside</div>
         <div class="row2">
           <label class="sr-only" for="taskDuration">How long do you need?</label>
-          <select id="taskDuration"><option value="60" selected>60 min total</option><option value="30">30 min</option><option value="90">90 min</option><option value="120">2 hours</option></select>
+          <select id="taskDuration"><option value="60" selected>60 min total</option><option value="15">15 min</option><option value="30">30 min</option><option value="90">90 min</option><option value="120">2 hours</option></select>
           <label class="sr-only" for="taskDate">Choose a date</label>
           <input type="date" id="taskDate" aria-label="Choose a date">
+        </div>
+        </div>
+
+        <label class="fixed-event-toggle" for="fixedCommitment">
+          <input type="checkbox" id="fixedCommitment">
+          <span><strong>Fixed-time event</strong><small>Meeting, appointment, wedding, or other event that can't move</small></span>
+        </label>
+        <div class="fixed-event-times" id="fixedEventTimes" hidden>
+          <div class="form-label">When is this event?</div>
+          <div class="row2">
+            <label for="fixedStartTime">Starts at<input id="fixedStartTime" type="time"></label>
+            <label for="fixedEndTime">Ends at<input id="fixedEndTime" type="time"></label>
+          </div>
+          <p>We'll move flexible activities around this commitment.</p>
         </div>
 
         <section class="suggestion-time-choice" id="suggestionTimeChoice" hidden aria-labelledby="suggestionTimeTitle">

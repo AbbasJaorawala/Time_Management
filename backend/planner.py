@@ -44,6 +44,31 @@ def find_free_slot(busy, block_len, wstart, wend):
     return None
 
 
+def find_nearest_free_slot(busy, block_len, wstart, wend, preferred_start):
+    """Find a free slot closest to a movable task's previous start time."""
+    intervals = []
+    cursor = wstart
+    for busy_start, busy_end in sorted(busy):
+        if busy_end <= wstart or busy_start >= wend:
+            continue
+        if busy_start > cursor:
+            intervals.append((cursor, min(busy_start, wend)))
+        cursor = max(cursor, busy_end)
+        if cursor >= wend:
+            break
+    if cursor < wend:
+        intervals.append((cursor, wend))
+
+    candidates = []
+    for start, end in intervals:
+        latest_start = end - block_len
+        if latest_start < start:
+            continue
+        candidate = min(max(preferred_start, start), latest_start)
+        candidates.append((abs(candidate - preferred_start), candidate))
+    return min(candidates)[1] if candidates else None
+
+
 def plan_day(tasks, travel_times, date_str, home_location=None):
     """
     Build a conflict-free schedule for one day.
@@ -113,7 +138,13 @@ def plan_day(tasks, travel_times, date_str, home_location=None):
             travel_min = sec // 60
 
         block_len = duration + travel_min
-        slot = find_free_slot(busy, block_len, wstart, wend)
+        preferred_start = t.get("preferred_start_min")
+        if isinstance(preferred_start, int):
+            slot = find_nearest_free_slot(
+                busy, block_len, wstart, wend, preferred_start - travel_min
+            )
+        else:
+            slot = find_free_slot(busy, block_len, wstart, wend)
         if slot is None and not has_custom_window:
             slot = find_free_slot(busy, block_len, DAY_START_MIN, DAY_END_MIN)
 
