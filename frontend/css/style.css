@@ -1,16 +1,16 @@
 /* Daylight — professional website (Figma-accurate) */
 
 :root {
-  --cream: #fdfaf3;
-  --cream-2: #f7f3e9;
-  --ink: #1a1a1a;
-  --ink-soft: #6b6b6b;
-  --border: #e8e2d8;
-  --orange: #fb923c;
-  --orange-dark: #f4572e;
-  --orange-soft: #fde8d8;
-  --purple-soft: #e8e2f5;
-  --green-soft: #e7f0e4;
+  --cream: #f5f7fa;
+  --cream-2: #edf2f7;
+  --ink: #243244;
+  --ink-soft: #66758a;
+  --border: #dde5ed;
+  --orange: #3b82f6;
+  --orange-dark: #2563eb;
+  --orange-soft: #dbeafe;
+  --purple-soft: #e7edf8;
+  --green-soft: #dff3e8;
   --gray-soft: #f0f0f0;
   --success: #86efac;
   --radius: 20px;
@@ -720,9 +720,69 @@ button.route-stop:hover .route-card { border-color: #eea58b; box-shadow: 0 7px 1
 .custom-time-fields p { grid-column: 1 / -1; margin: -4px 0 0; color: #938b96; font-size: 9px; }
 #suggestionTimeChoice[hidden], #customTimeFields[hidden], #availabilityControls[hidden], #focusNote[hidden] { display: none; }
 
+.plan-flexibility {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 14px;
+  padding: 11px 12px;
+  border: 1px solid rgba(37, 99, 235, .12);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .74);
+  color: #5e6b7d;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.plan-flexibility span { display: block; }
+.plan-flexibility b {
+  display: inline-block;
+  margin-right: 6px;
+  color: #2563eb;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+}
+.plan-flexibility small { color: #66758a; font-size: 9px; }
+
 @media (max-width: 520px) {
   .task-card.fixed { flex-wrap: wrap; }
   .task-time-right { margin-left: 39px; }
   .task-actions { width: 100%; justify-content: flex-end; }
   .time-choice-options { grid-template-columns: 1fr; }
+  .site-header {
+    position: sticky;
+  }
+  .site-nav {
+    position: fixed;
+    z-index: 200;
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 10px;
+    order: initial;
+    width: auto;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .96);
+    box-shadow: 0 10px 30px rgba(36, 50, 68, .18);
+    backdrop-filter: blur(14px);
+  }
+  .nav-link {
+    min-height: 42px;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  body { padding-bottom: 68px; }
+  .btn-find, .btn-add, .btn-plan,
+  .task-action, .journey-nav button {
+    min-height: 44px;
+  }
+  .custom-time-fields {
+    grid-template-columns: 1fr;
+  }
+  .route-card {
+    width: 43%;
+  }
 }

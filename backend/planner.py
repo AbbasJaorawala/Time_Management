@@ -178,6 +178,8 @@ def plan_day(tasks, travel_times, date_str, home_location=None):
             "task_id": t.get("id"),
             "duration_min": duration,
             "travel_min": travel_min,
+            "adjustable": True,
+            "replaceable": True,
         })
 
         current_loc = t.get("location")

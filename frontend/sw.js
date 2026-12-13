@@ -1,6 +1,6 @@
 // Daylight service worker — caches the app shell so the installed
 // Android app loads fast and works offline.
-const CACHE = "daylight-v7";
+const CACHE = "daylight-v8";
 const ASSETS = [
   "/",
   "/manifest.json",

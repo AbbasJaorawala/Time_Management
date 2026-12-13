@@ -302,5 +302,37 @@
     "date": "2026-12-08",
     "energy": "balanced",
     "id": "ccf8d8d4-0ec7-413b-914a-2cd24de2ebb1"
+  },
+  {
+    "title": "Stretch and reset",
+    "type": "gym",
+    "location": "",
+    "duration_min": 60,
+    "start_time": "06:30",
+    "end_time": "07:30",
+    "priority": "medium",
+    "preferred_window": "morning",
+    "movable": true,
+    "window_start": "06:30",
+    "window_end": "08:30",
+    "date": "2026-12-14",
+    "energy": "balanced",
+    "id": "022f52a7-a86d-402d-b89a-0d65b6fc025b"
+  },
+  {
+    "title": "Learn Databricks",
+    "type": "study",
+    "location": "",
+    "duration_min": 60,
+    "start_time": "08:30",
+    "end_time": "09:30",
+    "priority": "medium",
+    "preferred_window": "morning",
+    "movable": true,
+    "window_start": "08:30",
+    "window_end": "12:00",
+    "date": "2026-12-14",
+    "energy": "balanced",
+    "id": "bed78547-a6f0-4dfa-addb-dfc930987a44"
   }
 ]

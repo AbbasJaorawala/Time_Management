@@ -558,6 +558,51 @@ function formatIdeaSlot(slot) {
   return `${format(slot.start)}–${format(slot.end)}`;
 }
 
+function findAlternativeSlots(payload, plannedStart, count = 2) {
+  const duration = Number(payload.duration_min) || 60;
+  const preferred = payload.preferred_window;
+  const customRange = payload.window_start && payload.window_end
+    ? [minFromStr(payload.window_start), minFromStr(payload.window_end)]
+    : null;
+  const ranges = customRange
+    ? [customRange]
+    : preferred === "morning"
+      ? [[6 * 60, 12 * 60]]
+      : preferred === "afternoon"
+        ? [[12 * 60, 17 * 60]]
+        : preferred === "evening"
+          ? [[17 * 60, 21 * 60]]
+          : [[6 * 60, 23 * 60]];
+  const busy = scheduledTasks
+    .filter(task => task.start_time && task.end_time)
+    .map(task => [minFromStr(task.start_time), minFromStr(task.end_time)])
+    .sort((a, b) => a[0] - b[0]);
+
+  const alternatives = [];
+  for (const [rangeStart, rangeEnd] of ranges) {
+    let cursor = rangeStart;
+    for (const [busyStart, busyEnd] of busy) {
+      if (busyEnd <= cursor) continue;
+      if (busyStart >= rangeEnd) break;
+      if (busyStart - cursor >= duration) {
+        const slot = { start: cursor, end: cursor + duration };
+        if (slot.start !== plannedStart) alternatives.push(slot);
+        cursor = busyStart + duration;
+      } else {
+        cursor = Math.max(cursor, busyEnd);
+      }
+      if (cursor >= rangeEnd) break;
+    }
+    if (rangeEnd - cursor >= duration) {
+      const slot = { start: cursor, end: cursor + duration };
+      if (slot.start !== plannedStart) alternatives.push(slot);
+    }
+  }
+  return alternatives
+    .sort((first, second) => Math.abs(first.start - plannedStart) - Math.abs(second.start - plannedStart))
+    .slice(0, count);
+}
+
 function renderSuggestedTaskTime() {
   const slot = findBestIdeaSlot({ duration: 60 }, "study");
   const time = document.querySelector("#suggestedTask .task-time");
@@ -1031,6 +1076,10 @@ function renderPlan(plan, payload) {
   if (newBlock) {
     const start = minToTime(newBlock.start_min);
     const end = minToTime(newBlock.end_min);
+    const alternativeSlots = findAlternativeSlots(payload, newBlock.start_min);
+    const alternativesLabel = alternativeSlots.length
+      ? `Other adjustable times: ${alternativeSlots.map(formatIdeaSlot).join(" · ")}`
+      : "This task can move if another fixed commitment changes.";
     let focusBlocks;
     if (payload.duration_min <= 20) {
       focusBlocks = `<span class="block focus">Focus ${payload.duration_min} min</span>`;
@@ -1052,6 +1101,11 @@ function renderPlan(plan, payload) {
           <div class="plan-time"><span class="lbl">START</span> <span class="val">${start}</span> <span class="lbl">END</span> <span class="val">${end}</span></div>
         </div>
         <div class="plan-note">${start} – ${end} · ${payload.duration_min} min planned</div>
+        <div class="plan-flexibility" aria-label="Task flexibility">
+          <span><b>Adjustable</b> This time can shift around new commitments.</span>
+          <span><b>Replaceable</b> It can be swapped for another ${payload.duration_min}-minute activity.</span>
+          <small>${escapeHtml(alternativesLabel)}</small>
+        </div>
         <div class="plan-blocks">
           ${focusBlocks}
         </div>
@@ -1152,3 +1206,11 @@ els.btnAddCalendar.addEventListener("click", async () => {
 // ---------- init ----------
 show("day");
 renderIdeaSuggestions();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(error => {
+      console.warn("Daylight offline mode could not start:", error);
+    });
+  });
+}

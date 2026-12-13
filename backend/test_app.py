@@ -133,6 +133,9 @@ class DaylightApiTests(unittest.TestCase):
         schedule = response.get_json()["schedule"]
         self.assertEqual([item["title"] for item in schedule], ["Study", "Office"])
         self.assertEqual(schedule[0]["start_min"], 390)
+        study_block = next(item for item in schedule if item["title"] == "Study")
+        self.assertTrue(study_block["adjustable"])
+        self.assertTrue(study_block["replaceable"])
 
         blocked = self.client.post("/api/plan", json={
             "date": "2026-12-03",
